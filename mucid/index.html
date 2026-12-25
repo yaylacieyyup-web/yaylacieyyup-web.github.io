@@ -2903,7 +2903,7 @@ function audio() {
   if (AC && AC.state !== 'running' && audio.stuck) {
     // telefon araması gibi kesintiden sonra ses bağlamı geri gelmediyse baştan kur
     try { AC.close(); } catch (e) {}
-    AC = null; clearInterval(mTimer); mTimer = null; mg = null; fbed = null; audio.stuck = false;
+    AC = null; clearInterval(mTimer); mTimer = null; mg = null; fbed = null; audio.stuck = false; if (music.el) { try { music.el.pause(); } catch (e) {} music.el = null; }
   }
   if (!AC) {
     try {
@@ -2947,7 +2947,7 @@ KINDS.axles1.art = AXLE('#9AA3AD', '#5C656E', false); KINDS.axles2.art = AXLE('#
 
 /* ---------- music: bouncy, quiet generated tune ---------- */
 let musicOn = true;
-try { musicOn = localStorage.getItem('mucid-music') !== '0'; } catch (e) {}
+try { musicOn = localStorage.getItem('mucid-music2') !== '0'; } catch (e) {}
 let mg = null, mTimer = null, mNext = 0, mStep = 0;
 const MSTEP = .135;                       // 16'lık nota süresi (~111 BPM)
 const SC = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25];   // La minör pentatonik
@@ -3102,7 +3102,7 @@ function music() {
   mg = AC.createGain(); mg.gain.value = 0; mg.connect(master);
   const g = mg;
   mFetch().then((bytes) => {
-    if (!bytes || AC !== ac || mg !== g) { if (!bytes && AC === ac) mTimer = null; return null; }
+    if (!bytes || AC !== ac || mg !== g) return null;
     return new Promise((ok, no) => ac.decodeAudioData(bytes.slice(0), ok, no));
   }).then((buf) => {
     if (!buf || AC !== ac || mg !== g) return;
@@ -3111,7 +3111,22 @@ function music() {
     src.loopStart = .03; src.loopEnd = Math.max(1, buf.duration - .03);
     src.connect(g); src.start(ac.currentTime + .05, .03);
     musicGain();
-  }).catch(() => { if (AC === ac) mTimer = null; });
+    music.ok = ac;
+  }).catch(() => {}).finally(() => {
+    if (AC === ac && mg === g && music.ok !== ac) mEl(ac, g);
+  });
+  // güvenlik: 5 sn içinde başlamadıysa <audio> öğesiyle dene
+  setTimeout(() => { if (AC === ac && mg === g && music.ok !== ac) mEl(ac, g); }, 5000);
+}
+function mEl(ac, g) {
+  if (music.ok === ac) return; music.ok = ac;
+  try {
+    const el = new Audio('muzik.mp3'); el.loop = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
+    ac.createMediaElementSource(el).connect(g);
+    const go = () => el.play().catch(() => {});
+    go(); document.addEventListener('pointerdown', go, { once: true, capture: true });
+    music.el = el; musicGain();
+  } catch (e) {}
 }
 
 const snd = {
@@ -3823,7 +3838,7 @@ function hud() {
 }
 $('#dots').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) { audio(); load(+b.dataset.l); } });
 $('#mute').addEventListener('click', () => { audio(); muted = !muted; musicGain(); hud(); meta(muted ? 'muteon' : 'muteoff'); });
-$('#mus').addEventListener('click', () => { audio(); musicOn = !musicOn; try { localStorage.setItem('mucid-music', musicOn ? '1' : '0'); } catch (e) {} musicGain(); hud(); meta(musicOn ? 'musicon' : 'musicoff'); });
+$('#mus').addEventListener('click', () => { audio(); musicOn = !musicOn; try { localStorage.setItem('mucid-music2', musicOn ? '1' : '0'); } catch (e) {} musicGain(); hud(); meta(musicOn ? 'musicon' : 'musicoff'); });
 $('#mute2').addEventListener('click', () => $('#mute').click());
 $('#mus2').addEventListener('click', () => $('#mus').click());
 window.addEventListener('pointerdown', () => audio(), { capture: true });
@@ -4550,11 +4565,16 @@ function achHTML() {
 window.addEventListener('nativeaudioreset', () => {
   if (!AC) return;
   try { AC.close(); } catch (e) {}
-  AC = null; clearInterval(mTimer); mTimer = null; mg = null; fbed = null; audio.stuck = false;
+  AC = null; clearInterval(mTimer); mTimer = null; mg = null; fbed = null; audio.stuck = false; if (music.el) { try { music.el.pause(); } catch (e) {} music.el = null; }
   setTimeout(() => { audio(); }, 150);
 });
 window.addEventListener('nativewake', () => { try { if (AC && AC.state !== 'running') AC.resume().catch(() => {}); } catch (e) {} });
-if (window.NativeAd && window.NativeAd.privacy) { const pb = $('#privb'); pb.hidden = false; pb.addEventListener('click', () => { audio(); window.NativeAd.privacy().catch(() => {}); }); }
+if (window.NativeAd && window.NativeAd.privacy) { const pb = $('#privb'); pb.hidden = false; pb.addEventListener('click', () => { audio(); window.NativeAd.privacy().then((r) => { if (r !== 'form') privInfo(); }).catch(() => privInfo()); }); }
+function privInfo() {
+  $('#mbub').textContent = 'Gizlilik politikamızı açtım. Reklam izlemeyi iPhone Ayarlar > Gizlilik > İzleme\'den kapatabilirsiniz.';
+  const a = document.createElement('a'); a.href = 'https://yaylacieyyup-web.github.io/mucid/gizlilik.html'; a.target = '_blank'; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+}
 /* yayın ayarlarına göre Google girişi ve reklam kütüphanelerini yükle */
 (function setupServices() {
   const C = window.MUCID_CONFIG || {};
