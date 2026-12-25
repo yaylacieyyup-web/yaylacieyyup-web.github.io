@@ -60,7 +60,9 @@ html,body{margin:0;height:100%;background:#0d0906;overflow:hidden;font-family:Nu
 #warm{opacity:0;mix-blend-mode:screen;transition:opacity 1.2s ease}
 #vig{background:radial-gradient(ellipse at 50% 55%,transparent 55%,rgba(0,0,0,.65) 100%)}
 .hud{position:absolute;z-index:3000;display:flex;align-items:center;gap:12px;margin-top:var(--st,0px)}
-#lifebar,.back,.mt,#logo,#achT{margin-top:var(--st,0px)}
+#lifebar,#achT{margin-top:var(--st,0px)}
+section.scr{top:var(--st,0px)}
+section.scr::before{content:'';position:absolute;left:0;right:0;top:calc(-1 * var(--st,0px));height:var(--st,0px);background:rgba(10,6,4,.88);pointer-events:none}
 h1{margin:0;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:40px;line-height:1;letter-spacing:1px;color:#F2DFC4;text-shadow:0 3px 0 #5b3a22,0 6px 12px rgba(0,0,0,.6)}
 .sub{font-size:15px;color:#D8C2A6;font-weight:700}
 #dots{display:flex;gap:8px;margin-top:4px}
@@ -335,7 +337,7 @@ h1{font-size:46px}
 #mhead{right:16px}
 #mhead .bub{max-width:340px;font-size:23px}
 #mhead .hd svg{width:214px;height:235px}
-#tap{bottom:300px}
+#tap{bottom:46px;left:170px;right:auto;text-align:left}
 #sthead{left:50%;top:110px;transform:translateX(-50%) scale(1.45);transform-origin:center top}
 #stbub{left:40px;top:470px;width:640px;font-size:30px}
 #stprop{left:40px;top:790px;width:640px;height:300px;flex-wrap:wrap}
@@ -2964,7 +2966,8 @@ const MEL2 = [
 ];
 const BASS = [110, 87.31, 130.81, 98];
 const STAB = [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 261.63, 329.63], [196, 246.94, 293.66]];
-function musicGain() { if (mg) mg.gain.setTargetAtTime(musicOn && !muted ? .75 : 0, AC.currentTime, .3); }
+function musicGain() { if (mg && AC) mg.gain.setTargetAtTime(musicOn && !muted ? MVOL : 0, AC.currentTime, .6); }
+const MVOL = .36;
 function mTone(t, f, dur, g, type, dest) {
   const o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.value = f;
   gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(g, t + .008); gn.gain.exponentialRampToValueAtTime(.0004, t + dur);
@@ -3086,14 +3089,29 @@ function mSched() {
   }
 }
 
+/* müzik: sakin, kayıtlı bir parça (muzik.mp3) döngüde çalar */
+let mBytes = null, mLoad = null;
+function mFetch() {
+  if (!mLoad) mLoad = fetch('muzik.mp3').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => (mBytes = b)).catch(() => { mLoad = null; return null; });
+  return mLoad;
+}
+mFetch();
 function music() {
   if (!AC || mTimer) return;
-  mg = AC.createGain(); mg.gain.value = 0;
-  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400;
-  mg.connect(lp); lp.connect(master);
-  musicGain();
-  mNext = AC.currentTime + .05;
-  mTimer = setInterval(mSched, 120);
+  const ac = AC; mTimer = 1;
+  mg = AC.createGain(); mg.gain.value = 0; mg.connect(master);
+  const g = mg;
+  mFetch().then((bytes) => {
+    if (!bytes || AC !== ac || mg !== g) { if (!bytes && AC === ac) mTimer = null; return null; }
+    return new Promise((ok, no) => ac.decodeAudioData(bytes.slice(0), ok, no));
+  }).then((buf) => {
+    if (!buf || AC !== ac || mg !== g) return;
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    // mp3'ün baş/son dolgusunu atla: döngü noktasında boşluk olmasın
+    src.loopStart = .03; src.loopEnd = Math.max(1, buf.duration - .03);
+    src.connect(g); src.start(ac.currentTime + .05, .03);
+    musicGain();
+  }).catch(() => { if (AC === ac) mTimer = null; });
 }
 
 const snd = {
