@@ -3611,7 +3611,7 @@ function frame(t) {
       it.vh -= G * dt; it.h += it.vh * dt;
       if (it.h <= fl0) {
         it.h = fl0;
-        if (it.vh < -280) { const i = Math.min(1, -it.vh / 1600); snd.land(it.k.mat, i); if (i > .3) dust(it.gx, it.gy - fl0); it.vh = -it.vh * .32; if (it.vh < 140) it.vh = 0; }
+        if (it.vh < -280) { const i = Math.min(1, -it.vh / 1600); if (!inMenu) snd.land(it.k.mat, i); if (i > .3) dust(it.gx, it.gy - fl0); it.vh = -it.vh * .32; if (it.vh < 140) it.vh = 0; }
         else it.vh = 0;
       }
     }
@@ -4638,6 +4638,7 @@ $('#lvlname').addEventListener('click', () => meta('title'));
 /* telefonu sallamak: hareket sensörü ya da boş duvara hızlı dokunuşlar */
 let shLast = 0, shTaps = [], shPerm = 0;
 function shakeHit() {
+  if (inMenu) return;
   const n = performance.now(); if (n - shLast < 1400) return; shLast = n; shTaps = [];
   const w = $('#things'); w.classList.remove('quake'); void w.offsetWidth; w.classList.add('quake');
   const bg = $('#bg'); bg.classList.remove('quake'); void bg.offsetWidth; bg.classList.add('quake');
