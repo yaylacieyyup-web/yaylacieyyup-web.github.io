@@ -1,0 +1,17 @@
+{
+  "name": "Mucid",
+  "short_name": "Mucid",
+  "description": "Tarihin icatlarını yeniden icat et. Patent Memuru Eyyüp Bey seni izliyor.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a120d",
+  "theme_color": "#2b1f17",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
