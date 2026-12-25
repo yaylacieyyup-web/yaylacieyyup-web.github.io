@@ -159,6 +159,9 @@ h1{margin:0;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:40px;line
 #gconn{background:#FFFDF7;color:#2B1D14;box-shadow:0 6px 0 #9c8b7a}
 #gconn .gi{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#2B1D14;color:#FFFDF7;font:800 26px 'Baloo 2',sans-serif;margin-right:6px}
 #gconn:disabled{opacity:.6}
+#gbtn{display:none;width:540px;height:80px;align-items:center;justify-content:center}
+#gbtn.on{display:flex}
+#gbtn>div{transform:scale(1.42);transform-origin:center}
 #cnote{position:absolute;left:0;right:0;top:1070px;text-align:center;font-size:19px;color:#C9B59F;padding:0 60px;line-height:1.4}
 #studio .emb{width:190px;height:190px;overflow:visible;filter:drop-shadow(0 0 34px rgba(255,70,80,.4))}
 #studio .moon{transform-origin:0 0;animation:ymoon .8s cubic-bezier(.2,1.3,.4,1) both}
@@ -563,6 +566,7 @@ h1{font-size:46px}
     <div class="bub" id="cbub"></div>
     <div id="cbtns">
       <button class="btn" id="gconn"><span class="gi">G</span>Google ile bağlan</button>
+      <div id="gbtn" aria-label="Google ile oturum aç"></div>
       <button class="btn alt" id="guest">Misafir olarak devam et</button>
     </div>
     <div id="cnote">Bağlanırsan Eyyüp Bey seni adınla çağırır, adın patent belgene yazılır. İlerlemen her iki durumda da bu cihazda saklanır. <a href="https://yaylacieyyup-web.github.io/mucid/gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></div>
@@ -3859,7 +3863,7 @@ function showScr(id) {
   if (id === 'accs') { $('#musbox').innerHTML = museumHTML(); $('#musbox').scrollTop = 0; }
   if (id === 'tree') { const f = LEVELS.filter((l, i) => i < NMAIN && waysOf(i).length).length; $('#treesum').textContent = `${f}/${NMAIN} icat bulundu. Her icat bir öncekinin üstüne kurulur.`; $('#treebox').innerHTML = treeSVG(); }
   if (id === 'story') startStory();
-  if (id === 'conn') { $('#chead .hd').innerHTML = HEAD; $('#cbub').textContent = CONN_TXT[prog.acct ? 1 : 0]; }
+  if (id === 'conn') { $('#chead .hd').innerHTML = HEAD; $('#cbub').textContent = CONN_TXT[prog.acct ? 1 : 0]; if (typeof gRender === 'function') setTimeout(gRender, 0); }
 }
 function play(n) {
   document.querySelectorAll('.scr').forEach((x) => x.classList.remove('on'));
@@ -4168,22 +4172,50 @@ const CONN_TXT = ['Ben Patent Memuru Eyyüp. Buraya gelen her mucidi deftere yaz
   'Yine siz. Defteri açıyorum. Google ile mi geliyorsunuz, yoksa yine misafir mi?'];
 function connGo() { showScr('menu'); }
 $('#guest').addEventListener('click', () => { audio(); snd.pop(); prog.acct = { g: 0 }; save(); connGo(); });
+/* Google girişi: Google'ın kendi düğmesi (her zaman çalışır) + açılır pencere yedeği */
+function gName(cred) {
+  try {
+    const b = cred.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const j = JSON.parse(decodeURIComponent(escape(atob(b + '==='.slice((b.length + 3) % 4)))));
+    return (j.given_name || j.name || '').slice(0, 24);
+  } catch (e) { return ''; }
+}
+function gDone(res) {
+  const name = res && res.credential ? gName(res.credential) : '';
+  prog.acct = { g: 1, name }; save();
+  try { snd.acc(); } catch (e) {}
+  $('#cbub').textContent = `Kaydınız alındı${name ? ', ' + name : ''}. Adınız belgelere yazılacak. Kötü yazım yüzünden itiraz kabul edilmez.`;
+  $('#gbtn').classList.remove('on'); $('#gconn').style.display = '';
+  setTimeout(connGo, 1800);
+}
+let gReady = false;
+function gInit() {
+  const cid = window.MUCID_GOOGLE_CLIENT_ID, gid = window.google && google.accounts && google.accounts.id;
+  if (!cid || !gid) return false;
+  if (!gReady) {
+    try { gid.initialize({ client_id: cid, callback: gDone, auto_select: false, cancel_on_tap_outside: true, use_fedcm_for_prompt: true, itp_support: true, context: 'signin', ux_mode: 'popup' }); gReady = true; } catch (e) { return false; }
+  }
+  return true;
+}
+function gRender() {
+  const box = $('#gbtn');
+  if (!$('#conn').classList.contains('on') || !gInit()) { box.classList.remove('on'); $('#gconn').style.display = ''; return; }
+  try {
+    box.innerHTML = '';
+    google.accounts.id.renderButton(box, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'left', locale: 'tr', width: 380 });
+    box.classList.add('on'); $('#gconn').style.display = 'none';
+  } catch (e) { box.classList.remove('on'); $('#gconn').style.display = ''; }
+}
+window.mucidGoogleLoaded = gRender;
 $('#gconn').addEventListener('click', () => {
   audio(); snd.pop();
-  const cid = window.MUCID_GOOGLE_CLIENT_ID, gid = window.google && google.accounts && google.accounts.id;
-  if (cid && gid) {
-    gid.initialize({ client_id: cid, callback: (res) => {
-      let name = '';
-      try { name = JSON.parse(atob(res.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).given_name || ''; } catch (e) {}
-      prog.acct = { g: 1, name }; save();
-      $('#cbub').textContent = `Kaydınız alındı${name ? ', ' + name : ''}. Adınız belgelere yazılacak. Kötü yazım yüzünden itiraz kabul edilmez.`;
-      setTimeout(connGo, 1800);
-    } });
-    gid.prompt();
+  if (gInit()) {
+    try { google.accounts.id.prompt((n) => { try { if (n && (n.isNotDisplayed && n.isNotDisplayed() || n.isSkippedMoment && n.isSkippedMoment())) gRender(); } catch (e) {} }); } catch (e) {}
+    gRender();
     return;
   }
   $('#gconn').disabled = true;
-  $('#cbub').textContent = 'Google bağlantısı oyun kendi web sitesine taşınınca açılacak. O zamana kadar sizi misafir defterine yazıyorum.';
+  $('#cbub').textContent = window.MUCID_GOOGLE_CLIENT_ID ? 'Google bağlantısı yüklenemedi. İnternetinizi kontrol edin; o zamana kadar sizi misafir defterine yazıyorum.' : 'Google bağlantısı yakında açılacak. O zamana kadar sizi misafir defterine yazıyorum.';
   prog.acct = { g: 0 }; save();
   setTimeout(() => { $('#gconn').disabled = false; connGo(); }, 2800);
 });
@@ -4470,7 +4502,7 @@ function achHTML() {
 (function setupServices() {
   const C = window.MUCID_CONFIG || {};
   const add = (src, attrs) => { const el = document.createElement('script'); el.async = true; el.src = src; Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, v)); document.head.appendChild(el); return el; };
-  if (C.googleClientId) { window.MUCID_GOOGLE_CLIENT_ID = C.googleClientId; add('https://accounts.google.com/gsi/client'); }
+  if (C.googleClientId) { window.MUCID_GOOGLE_CLIENT_ID = C.googleClientId; add('https://accounts.google.com/gsi/client').onload = () => { if (window.mucidGoogleLoaded) window.mucidGoogleLoaded(); }; }
   if (C.adsClientId) {
     const at = { 'data-ad-client': C.adsClientId, crossorigin: 'anonymous' };
     if (C.adsTest) at['data-adbreak-test'] = 'on';
