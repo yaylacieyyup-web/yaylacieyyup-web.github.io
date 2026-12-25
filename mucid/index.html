@@ -2924,7 +2924,7 @@ window.addEventListener('focus', () => { if (AC && AC.state !== 'running') AC.re
 document.addEventListener('pointerdown', () => { if (AC && AC.state !== 'running') audio(); }, true);
 
 function nz(dur, type, f, q, g, f2, delay) {
-  if (!AC || muted) return;
+  if (!AC || muted || AC.state !== 'running') return;
   const t = AC.currentTime + (delay || 0);
   const s = AC.createBufferSource(); s.buffer = nbuf; s.playbackRate.value = .8 + Math.random() * .4;
   const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur); fl.Q.value = q;
@@ -2932,7 +2932,7 @@ function nz(dur, type, f, q, g, f2, delay) {
   s.connect(fl); fl.connect(gn); gn.connect(master); s.start(t, Math.random() * .5); s.stop(t + dur + .05);
 }
 function tn(f, dur, type, g, f2, delay) {
-  if (!AC || muted) return;
+  if (!AC || muted || AC.state !== 'running') return;
   const t = AC.currentTime + (delay || 0);
   const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
   const gn = AC.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(g, t + .01); gn.gain.exponentialRampToValueAtTime(.0005, t + dur);
@@ -3067,7 +3067,7 @@ const MUS = {
 let MS = MUS[0], MSnext = null;
 function setMusic(e) { const m = MUS[e] || MUS[0]; if (m !== MS) MSnext = m; else MSnext = null; }
 function mSched() {
-  if (!AC) return;
+  if (!AC || AC.state !== 'running') return;
   if (mNext < AC.currentTime) mNext = AC.currentTime + .05;
   while (mNext < AC.currentTime + .6) {
     const t = mNext, b = mStep % 16;
@@ -4529,6 +4529,12 @@ function achHTML() {
 }
 
 /* uygulama (iPhone) köprüsü */
+window.addEventListener('nativeaudioreset', () => {
+  if (!AC) return;
+  try { AC.close(); } catch (e) {}
+  AC = null; clearInterval(mTimer); mTimer = null; mg = null; fbed = null; audio.stuck = false;
+  setTimeout(() => { audio(); }, 150);
+});
 window.addEventListener('nativewake', () => { try { if (AC && AC.state !== 'running') AC.resume().catch(() => {}); } catch (e) {} });
 if (window.NativeAd && window.NativeAd.privacy) { const pb = $('#privb'); pb.hidden = false; pb.addEventListener('click', () => { audio(); window.NativeAd.privacy().catch(() => {}); }); }
 /* yayın ayarlarına göre Google girişi ve reklam kütüphanelerini yükle */
