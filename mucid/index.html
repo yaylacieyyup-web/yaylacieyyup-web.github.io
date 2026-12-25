@@ -476,6 +476,7 @@ h1{font-size:46px}
 #achT q{display:block;font:italic 700 17px Nunito,sans-serif;color:#E9D5B8;margin-top:3px;line-height:1.25}
 #musbox .ac.ach i{background:none;width:34px;height:42px;border-radius:0;top:10px;left:11px}
 #musbox .ac.ach i svg{width:34px;height:42px}
+#cnote a{color:#F5A63A;font-weight:800;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -564,7 +565,7 @@ h1{font-size:46px}
       <button class="btn" id="gconn"><span class="gi">G</span>Google ile bağlan</button>
       <button class="btn alt" id="guest">Misafir olarak devam et</button>
     </div>
-    <div id="cnote">Bağlanırsan ilerlemen başka telefonda da seninle gelir. Misafirken ilerlemen sadece bu cihazda saklanır.</div>
+    <div id="cnote">Bağlanırsan Eyyüp Bey seni adınla çağırır, adın patent belgene yazılır. İlerlemen her iki durumda da bu cihazda saklanır. <a href="https://yaylacieyyup-web.github.io/mucid/gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></div>
    </div>
   </section>
 
@@ -4163,7 +4164,7 @@ function leaveStudio() {
   setTimeout(() => { st.classList.remove('on', 'out', 'bye'); }, 3000);
 }
 /* account: Google sign-in once the game lives on its own website; guest otherwise */
-const CONN_TXT = ['Ben Patent Memuru Eyyüp. Buraya gelen her mucidi deftere yazarım. Adınızı alayım, patentleriniz kaybolmasın.',
+const CONN_TXT = ['Ben Patent Memuru Eyyüp. Buraya gelen her mucidi deftere yazarım. Adınızı alayım, patent belgelerinize yazayım.',
   'Yine siz. Defteri açıyorum. Google ile mi geliyorsunuz, yoksa yine misafir mi?'];
 function connGo() { showScr('menu'); }
 $('#guest').addEventListener('click', () => { audio(); snd.pop(); prog.acct = { g: 0 }; save(); connGo(); });
@@ -4175,7 +4176,7 @@ $('#gconn').addEventListener('click', () => {
       let name = '';
       try { name = JSON.parse(atob(res.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).given_name || ''; } catch (e) {}
       prog.acct = { g: 1, name }; save();
-      $('#cbub').textContent = `Kaydınız alındı${name ? ', ' + name : ''}. Patentleriniz artık güvende. Bir süreliğine.`;
+      $('#cbub').textContent = `Kaydınız alındı${name ? ', ' + name : ''}. Adınız belgelere yazılacak. Kötü yazım yüzünden itiraz kabul edilmez.`;
       setTimeout(connGo, 1800);
     } });
     gid.prompt();
