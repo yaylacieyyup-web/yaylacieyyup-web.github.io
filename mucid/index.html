@@ -3829,10 +3829,14 @@ function fit() {
   stage.style.transform = `scale(${s})`;
   // iPhone çentiği / Dynamic Island: üst düğmeleri güvenli alana indir
   if (!fit.p) { fit.p = document.createElement('div'); fit.p.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none'; document.body.appendChild(fit.p); }
-  const st = fit.p.getBoundingClientRect().height;
+  let st = fit.p.getBoundingClientRect().height;
+  // ölçü gelmediyse: uygulamada çentikli iPhone (uzun ekran) için güvenli pay
+  if (st < 1 && window.MUCID_APP && Math.max(screen.width, screen.height) >= 812) st = 50;
   stage.style.setProperty('--st', Math.max(0, st / s - 12) + 'px');
 }
 addEventListener('resize', fit); fit();
+addEventListener('load', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); [300, 1000, 2500].forEach((t) => setTimeout(fit, t));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(fit, 100); });
 
 
 /* ---------- menus, story ---------- */
