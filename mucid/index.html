@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<meta name="apple-itunes-app" content="app-id=6852172629">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2b1f17">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3510,8 +3511,7 @@ function win(method, thing) {
   if (ALL_OPEN) prog.unlocked = NMAIN;
   save(); achCheck();
   snd.whoosh(); snd.win();
-  if (thing) for (let i = 0; i < 40; i++) ember(thing.gx, thing.gy - thing.h - 60, true);
-  showOff(thing);
+  toSlab(thing, () => { if (thing) for (let i = 0; i < 40; i++) ember(thing.gx, thing.gy - thing.h - 60, true); showOff(thing); });
   const pt = $('#painting'); pt.classList.add('lit', 'pop');
   setTimeout(() => pt.classList.remove('pop'), 700);
   $('#dark').style.background = 'rgba(6,4,2,.1)';
@@ -3542,8 +3542,7 @@ function win(method, thing) {
 function winDaily(method, thing) {
   const rw = dailyWin(), s0 = S; achCheck();
   snd.whoosh(); snd.win();
-  if (thing) for (let i = 0; i < 40; i++) ember(thing.gx, thing.gy - thing.h - 60, true);
-  showOff(thing);
+  toSlab(thing, () => { if (thing) for (let i = 0; i < 40; i++) ember(thing.gx, thing.gy - thing.h - 60, true); showOff(thing); });
   const pt = $('#painting'); pt.classList.add('lit', 'pop'); setTimeout(() => pt.classList.remove('pop'), 700);
   $('#dark').style.background = 'rgba(6,4,2,.1)';
   setTimeout(() => {
@@ -3667,7 +3666,7 @@ function frame(t) {
     const min = (a.k.r * sc(a.gy) + b.k.r * sc(b.gy)) * 1.05;
     if (d < min) {
       const push = Math.min(6, (min - d) / 2), nx = dx / d, ny = dy / d;
-      const fa = a.k.fixed ? 0 : b.k.fixed ? 2 : 1, fb = b.k.fixed ? 0 : a.k.fixed ? 2 : 1;
+      const fa = a.k.fixed || a.pin ? 0 : b.k.fixed || b.pin ? 2 : 1, fb = b.k.fixed || b.pin ? 0 : a.k.fixed || a.pin ? 2 : 1;
       a.gx -= nx * push * fa; a.gy -= ny * push / 1.5 * fa; b.gx += nx * push * fb; b.gy += ny * push / 1.5 * fb;
     }
   }
@@ -4771,6 +4770,21 @@ function fxDiv(cls, x, y, ms, html) {
   if (html) d.innerHTML = html;
   $('#world').appendChild(d); setTimeout(() => d.remove(), ms);
   return d;
+}
+/* bulunan icat, gösteriden önce taşın tam ortasına süzülür */
+function toSlab(it, then) {
+  if (!it || it.gone || it.k.fixed || (Math.abs(it.gx - SCX) < 8 && Math.abs(it.gy - SCY) < 8)) { if (it) it.pin = true; return then(); }
+  const x0 = it.gx, y0 = it.gy, h0 = it.h, t0 = performance.now(), D = 480, s0 = S;
+  it.held = true; it.pin = true; it.vx = it.vy = it.vh = 0;
+  const st = () => {
+    if (S !== s0 || it.gone) return;
+    const k = Math.min(1, (performance.now() - t0) / D), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    it.gx = x0 + (SCX - x0) * e; it.gy = y0 + (SCY - y0) * e;
+    it.h = h0 + (SLAB - h0) * e + Math.sin(k * Math.PI) * 120;
+    if (k < 1) return requestAnimationFrame(st);
+    it.h = SLAB; it.held = false; then();
+  };
+  requestAnimationFrame(st);
 }
 function showOff(thing) {
   const ty = SHOW[L.name] || (L.boss ? 'alarm' : 'hop');
