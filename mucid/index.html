@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<script>(function(){var L=document.documentElement.lang,s=null;try{s=localStorage.getItem("mucid-lang")}catch(e){}if(!s)s=/^tr/i.test(navigator.language||"")?"tr":"en";if(s!==L)location.replace(s==="en"?"en.html":"index.html")})()</script>
 <meta name="apple-itunes-app" content="app-id=6852172629">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2b1f17">
@@ -253,6 +254,7 @@ h1{margin:0;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:40px;line
 #mbtns{position:absolute;left:0;right:0;top:432px;display:flex;flex-direction:column;align-items:center;gap:18px}
 #mbtns .row2{display:flex;gap:14px}
 #snd2{position:absolute;left:30px;bottom:26px;display:flex;gap:12px}
+#langb{font:800 20px Nunito,sans-serif;color:#F5E6C8;letter-spacing:.04em}
 #privb{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:none;border:0;color:#9c8670;font:700 17px Nunito,sans-serif;text-decoration:underline;padding:6px 12px;cursor:pointer}
 #tap{position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:18px;font-weight:800;color:#E9D5B8;opacity:.85;animation:blink 1.6s ease-in-out infinite;pointer-events:none}
 #mhead{position:absolute;right:26px;bottom:0;display:flex;align-items:flex-end;gap:6px;flex-direction:column-reverse;animation:upIn .6s .5s cubic-bezier(.2,1.3,.4,1) both}
@@ -338,7 +340,7 @@ h1{font-size:46px}
 #mhead{right:16px}
 #mhead .bub{max-width:340px;font-size:23px}
 #mhead .hd svg{width:214px;height:235px}
-#tap{bottom:46px;left:170px;right:auto;text-align:left}
+#tap{bottom:46px;left:240px;right:auto;text-align:left}
 #sthead{left:50%;top:110px;transform:translateX(-50%) scale(1.45);transform-origin:center top}
 #stbub{left:40px;top:470px;width:640px;font-size:30px}
 #stprop{left:40px;top:790px;width:640px;height:300px;flex-wrap:wrap}
@@ -595,7 +597,7 @@ h1{font-size:46px}
       </div>
     </div>
     <div class="hearts" id="mlives" aria-label="Canlar"></div>
-    <div id="snd2"><button class="ib" id="mus2" aria-label="Müzik"></button><button class="ib" id="mute2" aria-label="Ses"></button><button class="ib" id="fsb" aria-label="Tam ekran" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    <div id="snd2"><button class="ib" id="mus2" aria-label="Müzik"></button><button class="ib" id="mute2" aria-label="Ses"></button><button class="ib" id="langb" aria-label="Language"></button><button class="ib" id="fsb" aria-label="Tam ekran" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     <div id="mhead" class="keep"><div class="hd m-smirk"></div><div class="bub" id="mbub"></div></div>
     <div id="tap">Müzik için ekrana dokun</div>
     <button id="privb" hidden>Gizlilik ayarları</button>
@@ -3184,8 +3186,12 @@ function crackle() {
 
 /* ---------- progress (saved in this browser only) ---------- */
 let prog = { unlocked: 1, ways: {}, acc: [], stars: {} };
-try { const s = JSON.parse(localStorage.getItem('mucid-progress-v1')); if (s && s.unlocked) prog = Object.assign(prog, s); } catch (e) {}
-function save() { try { localStorage.setItem('mucid-progress-v1', JSON.stringify(prog)); } catch (e) {} }
+const PMAP = null; /* İngilizce sürümde { türkçe: ingilizce } adlarla dolar */
+const PREV = PMAP && Object.fromEntries(Object.entries(PMAP).map(([a, b]) => [b, a]));
+function pMap(p, m) { if (!m || !p) return p; const f = (x) => (typeof x === 'string' && m[x]) || x, q = Object.assign({}, p);
+  if (q.ways) { const w = {}; for (const k in q.ways) w[k] = (q.ways[k] || []).map(f); q.ways = w; } if (Array.isArray(q.acc)) q.acc = q.acc.map(f); if (Array.isArray(q.sec)) q.sec = q.sec.map(f); return q; }
+try { const s = JSON.parse(localStorage.getItem('mucid-progress-v1')); if (s && s.unlocked) prog = Object.assign(prog, pMap(s, PMAP)); } catch (e) {}
+function save() { try { localStorage.setItem('mucid-progress-v1', JSON.stringify(pMap(prog, PREV))); } catch (e) {} }
 if (!prog.ord2) { const ow = prog.ways || {}, nw = {}; ORDER.forEach((o, n) => { if (ow[o]) nw[n] = ow[o].map((w) => (w === 'İple bağlama' ? 'Sarmaşıkla bağlama' : w)); }); prog.ways = nw; prog.ord2 = 1; }
 if (prog.lives != null && prog.lives % 2) prog.lives += 1;
 if (!prog.stars) prog.stars = {};
@@ -3840,6 +3846,9 @@ $('#mute').addEventListener('click', () => { audio(); muted = !muted; musicGain(
 $('#mus').addEventListener('click', () => { audio(); musicOn = !musicOn; try { localStorage.setItem('mucid-music2', musicOn ? '1' : '0'); } catch (e) {} musicGain(); hud(); meta(musicOn ? 'musicon' : 'musicoff'); });
 $('#mute2').addEventListener('click', () => $('#mute').click());
 $('#mus2').addEventListener('click', () => $('#mus').click());
+/* dil düğmesi: öbür dilin kısaltmasını gösterir */
+{ const lb = $('#langb'), en = document.documentElement.lang === 'en'; lb.textContent = en ? 'TR' : 'EN';
+  lb.addEventListener('click', () => { const t = en ? 'tr' : 'en'; try { localStorage.setItem('mucid-lang', t); } catch (e) {} snd.pop(); location.replace(t === 'en' ? 'en.html' : 'index.html'); }); }
 window.addEventListener('pointerdown', () => audio(), { capture: true });
 window.addEventListener('keydown', () => audio(), { capture: true });
 $('#reset').addEventListener('click', () => { audio(); load(LV); });
@@ -4371,6 +4380,10 @@ function yearsAgo(y) {
   if ((m = y.match(/MS (\d+)\. yüzyıl/))) return now - (+m[1] * 100 - 50);
   if ((m = y.match(/MÖ ([\d.]+)/))) return now + +m[1].replace(/\./g, '');
   if ((m = y.match(/MS ([\d.]+)/))) return now - +m[1].replace(/\./g, '');
+  if ((m = y.match(/(\d+)\w* century BC/))) return now + +m[1] * 100 - 50;
+  if ((m = y.match(/(\d+)\w* century AD/))) return now - (+m[1] * 100 - 50);
+  if ((m = y.match(/([\d,]+) BC/))) return now + +m[1].replace(/,/g, '');
+  if ((m = y.match(/AD ([\d,]+)/))) return now - +m[1].replace(/,/g, '');
   return 0;
 }
 let certInfo = null;
